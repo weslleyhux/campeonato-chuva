@@ -133,6 +133,11 @@ td.soma{font-weight:600}
         <label for="mm">Chuva do mês (mm)</label>
         <input id="mm" inputmode="decimal" autocomplete="off" placeholder="0,0">
       </div>
+      <div class="campo">
+        <label for="pin">PIN (4 números)</label>
+        <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••">
+      </div>
+      <p class="campo" style="align-self:end;font-size:.82rem;color:var(--tinta-2)">Na 1ª vez, você escolhe o PIN. Depois, só quem tem o PIN muda a chuva desse nome.</p>
       <div class="acoes"><button class="salvar" id="salvar" type="submit">Salvar</button></div>
       <p class="msg" id="msg" role="status"></p>
     </form>
@@ -273,10 +278,13 @@ var API = "https://script.google.com/macros/s/AKfycbxzAX9qcihKt2VHGdjbnlzDilypAw
     var nome=texto($("apelido").value,30), local=texto($("local").value,40), m=+$("mes").value, mm=lerMm($("mm").value);
     if(!nome){avisar("Escreva o seu nome, do jeito que vai aparecer no placar.",true);$("apelido").focus();return}
     if(mm!==null&&(isNaN(mm)||mm>3000)){avisar("Digite a chuva em milímetros, entre 0 e 3000. Ex.: 132,5",true);$("mm").focus();return}
+    var pin=$("pin").value.trim();
+    if(!/^\d{4}$/.test(pin)){avisar("Digite o seu PIN de 4 números. Se é a primeira vez, invente um e guarde.",true);$("pin").focus();return}
     ocupado=true;atualizarBotao();avisar("Salvando…");
     ls("camp_nome",nome);
-    api({acao:"salvar",nome:nome,local:local,ano:ano,mes:m,mm:mm==null?"":mm}).then(function(j){
-      if(!j.ok){avisar(j.erro==="chave"?"Link incompleto. Peça o link do campeonato de novo.":"Não consegui salvar ("+j.erro+").",true);return}
+    api({acao:"salvar",nome:nome,local:local,ano:ano,mes:m,mm:mm==null?"":mm,pin:pin}).then(function(j){
+      if(!j.ok){avisar(j.erro==="chave"?"Link incompleto. Peça o link do campeonato de novo.":j.erro==="pin"?"PIN errado para esse nome. Se esqueceu, peça ao organizador para liberar.":j.erro==="pinfmt"?"O PIN tem que ter 4 números.":"Não consegui salvar ("+j.erro+").",true);return}
+      ls("camp_pin",pin);
       montar(j.linhas);desenhar();
       avisar(mm===null?MESES_L[m-1]+" ficou sem lançamento.":"Salvo: "+fmt(mm)+" mm em "+MESES_L[m-1]+" de "+ano+".");
     }).catch(function(){avisar("Não consegui salvar agora. Confira a internet e tente de novo.",true)})
@@ -288,7 +296,7 @@ var API = "https://script.google.com/macros/s/AKfycbxzAX9qcihKt2VHGdjbnlzDilypAw
   $("form").addEventListener("submit",salvar);
   $("mes").addEventListener("change",function(){preencher();atualizarBotao();avisar("")});
   $("apelido").addEventListener("change",preencher);
-  $("apelido").value=ls("camp_nome")||"";
+  $("apelido").value=ls("camp_nome")||"";$("pin").value=ls("camp_pin")||"";
 
   desenhar();
   if(API.indexOf("http")!==0)erroGeral("Falta colocar o link do Apps Script no começo do código (variável API).");
